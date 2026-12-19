@@ -1,4 +1,4 @@
-"""Paired comparison of two result files from scripts/evaluate.py, as specified in paper/main.tex.
+"""Paired comparison of two result files from scripts/evaluate_mr.py.
 
     python scripts/stats.py NEW.json REFERENCE.json [--margin 0.02] [--keys dice nsd nsd2]
 
