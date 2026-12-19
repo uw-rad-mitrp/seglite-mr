@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Segment 50 anatomical structures in an MR scan entirely in your browser. Nothing is uploaded. Research use only.">
+<title>SegLite-MR · MR segmentation in your browser</title>
+<meta property="og:title" content="SegLite-MR">
+<meta property="og:description" content="Segment 50 anatomical structures in an MR scan entirely in your browser. Nothing is uploaded. Research use only.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://uw-rad-mitrp.github.io/seglite-mr/img/social.png">
+<meta property="og:url" content="https://uw-rad-mitrp.github.io/seglite-mr/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1316" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="js/isolate.js"></script>
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <a class="logo" href="./" aria-label="SegLite-MR, home">
+      <picture>
+        <source srcset="img/logo-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="img/logo.webp" width="980" height="256" alt="SegLite-MR">
+      </picture>
+    </a>
+    <nav aria-label="Pages">
+      <a href="https://uw-rad-mitrp.github.io/seglite-ct/">CT</a>
+      <a href="./" aria-current="page">MR</a>
+    </nav>
+  </div>
+  <div class="hero">
+    <h1>MR segmentation, <span class="hot">in your browser</span></h1>
+    <p class="lede">SegLite-MR labels 50 anatomical structures in an MR scan in one pass, with a compact network that runs on this device.</p>
+    <ul class="chips" aria-label="At a glance">
+      <li>50 structures</li>
+      <li>Any MR sequence</li>
+      <li>NIfTI and DICOM</li>
+      <li>Runs on this device</li>
+      <li>Nothing uploaded</li>
+    </ul>
+    <p class="credit">Trained and evaluated on the <a href="https://doi.org/10.5281/zenodo.22688334" rel="noopener">TotalSegmentator MRI dataset</a> v3.0.0 (<a href="https://arxiv.org/abs/2405.19492" rel="noopener">Akinci D'Antonoli et al.</a>), used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>. SegLite-MR is an independent project and is not affiliated with TotalSegmentator.</p>
+  </div>
+  <p class="notice" role="note">
+    <strong>Research use only. Not a medical device.</strong>
+    Not for diagnosis, treatment decisions or any other clinical use.
+    <strong>Your scan stays on this computer:</strong> it is read and processed inside this page and is never uploaded.
+  </p>
+</header>
+
+<noscript><p class="error">SegLite-MR needs JavaScript: the segmentation runs in this page.</p></noscript>
+<main id="main">
+  <section class="card" aria-labelledby="h-input">
+    <h2 id="h-input">1. Choose an MR scan</h2>
+    <p class="muted">MR intensities have no unit, so each scan is scaled between its own 0.5th and 99.5th percentiles, and the table gives volumes only.</p>
+    <div id="drop" class="drop">
+      <svg class="drop-icon" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="drop-title">Drop a scan here</p>
+      <p>One <strong>NIfTI</strong> file (<code>.nii</code> or <code>.nii.gz</code>), or one <strong>DICOM</strong> MR series as a folder or as all of its files.</p>
+      <div class="row">
+        <button type="button" id="btn-file">Choose NIfTI file</button>
+        <button type="button" id="btn-folder">Choose DICOM folder</button>
+        <button type="button" id="btn-files">Choose DICOM files</button>
+      </div>
+      <input type="file" id="in-file" accept=".nii,.gz,.nii.gz,application/gzip" hidden>
+      <input type="file" id="in-folder" webkitdirectory hidden>
+      <input type="file" id="in-files" multiple hidden>
+    </div>
+    <div id="error" class="error" role="alert" hidden></div>
+    <form id="series" class="series" hidden>
+      <fieldset>
+        <legend>Several series were found. Which one should be used?</legend>
+        <div id="series-list"></div>
+      </fieldset>
+      <button type="submit">Use this series</button>
+    </form>
+    <dl id="scan-info" class="info" hidden></dl>
+    <ul id="warnings" class="warnings" hidden></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-run">
+    <h2 id="h-run">2. Segment</h2>
+    <form id="run-form" class="row wrap">
+      <label>Output detail
+        <select id="mode">
+          <option value="refined" selected>Refined boundaries (best)</option>
+          <option value="nearest">Nearest neighbour (fastest, blockier)</option>
+        </select>
+      </label>
+      <label>Compute on
+        <select id="backend">
+          <option value="auto" selected>Automatic</option>
+          <option value="webgpu">GPU (WebGPU)</option>
+          <option value="wasm">CPU (WebAssembly)</option>
+        </select>
+      </label>
+      <label>Memory use
+        <select id="memory" aria-describedby="memory-hint">
+          <option value="auto" selected>Automatic (fast; low memory if that fails)</option>
+          <option value="fast">Fast only</option>
+          <option value="low">Low memory only</option>
+        </select>
+      </label>
+      <label class="check" id="cleanup-wrap" hidden><input type="checkbox" id="cleanup" aria-describedby="cleanup-hint"> Remove stray islands</label>
+      <button type="submit" id="btn-run" class="primary" disabled>Run segmentation</button>
+      <button type="button" id="btn-cancel" hidden>Cancel</button>
+    </form>
+    <div class="progress">
+      <progress id="progress" max="1" value="0" aria-labelledby="status" hidden></progress>
+      <p id="status" role="status" aria-live="polite">Loading…</p>
+    </div>
+    <p id="memory-hint" class="muted">Memory use: "Fast" and "Low memory" give the same result; low memory needs well under half the memory and takes longer.
+      <strong>Automatic</strong> runs in fast and, if that fails (an error, or the browser ending the page), runs again in low memory.
+      <strong>Fast only</strong> and <strong>Low memory only</strong> use that mode and report a failure as a failure.</p>
+    <p id="cleanup-hint" class="muted" hidden></p>
+    <p id="env" class="muted"></p>
+    <p class="muted">You can switch to another tab or window while it runs; the tab title shows the progress and says when it is done.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-view" id="view-section" hidden>
+    <h2 id="h-view">3. Review</h2>
+    <div class="row wrap controls">
+      <label>Window
+        <select id="window"></select>
+      </label>
+      <label class="check"><input type="checkbox" id="overlay" checked> Show labels</label>
+      <label>Label opacity
+        <input type="range" id="opacity" min="0" max="1" step="0.05" value="0.5">
+      </label>
+      <output id="hover" class="hover" aria-live="off"></output>
+    </div>
+    <div class="views">
+      <figure class="view">
+        <figcaption>Axial</figcaption>
+        <div class="frame">
+          <canvas id="cv-axial" tabindex="0" role="img" aria-label="Axial slice. Arrow keys change the slice."></canvas>
+          <span class="mark l" aria-hidden="true">R</span><span class="mark r" aria-hidden="true">L</span>
+          <span class="mark t" aria-hidden="true">A</span><span class="mark b" aria-hidden="true">P</span>
+        </div>
+        <label class="slice">Slice <input type="range" id="sl-axial" disabled> <output id="out-axial"></output></label>
+      </figure>
+      <figure class="view">
+        <figcaption>Coronal</figcaption>
+        <div class="frame">
+          <canvas id="cv-coronal" tabindex="0" role="img" aria-label="Coronal slice. Arrow keys change the slice."></canvas>
+          <span class="mark l" aria-hidden="true">R</span><span class="mark r" aria-hidden="true">L</span>
+          <span class="mark t" aria-hidden="true">S</span><span class="mark b" aria-hidden="true">I</span>
+        </div>
+        <label class="slice">Slice <input type="range" id="sl-coronal" disabled> <output id="out-coronal"></output></label>
+      </figure>
+      <figure class="view">
+        <figcaption>Sagittal</figcaption>
+        <div class="frame">
+          <canvas id="cv-sagittal" tabindex="0" role="img" aria-label="Sagittal slice. Arrow keys change the slice."></canvas>
+          <span class="mark l" aria-hidden="true">A</span><span class="mark r" aria-hidden="true">P</span>
+          <span class="mark t" aria-hidden="true">S</span><span class="mark b" aria-hidden="true">I</span>
+        </div>
+        <label class="slice">Slice <input type="range" id="sl-sagittal" disabled> <output id="out-sagittal"></output></label>
+      </figure>
+    </div>
+    <p class="muted">Click or drag to move the crosshair; scroll or use the arrow keys to change slice. Images are shown in radiological convention (patient right on screen left).</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-result" id="result-section" hidden>
+    <h2 id="h-result">4. Structures and volumes</h2>
+    <div class="row wrap">
+      <button type="button" id="dl-nifti">Download label map (.nii.gz)</button>
+      <button type="button" id="dl-csv">Download table (.csv)</button>
+      <button type="button" id="dl-seg" hidden>Download DICOM-SEG (.dcm)</button>
+      <button type="button" id="dl-rtstruct" hidden>Download RT Structure Set (.dcm)</button>
+      <label>Filter <input type="search" id="filter" placeholder="e.g. kidney" autocomplete="off"></label>
+      <button type="button" id="clear-highlight" hidden>Show all structures</button>
+    </div>
+    <p id="dicom-hint" class="muted" hidden></p>
+    <p id="run-summary" class="muted"></p>
+    <div class="table-wrap">
+      <table id="table">
+        <caption id="table-caption">Structures found. Select a structure to jump to it, or a column heading to sort by it. Volumes are voxel counts on the scan's own grid.</caption>
+        <thead><tr>
+          <th scope="col"><button type="button" class="sort" data-sort="name">Structure</button></th>
+          <th scope="col" class="num" aria-sort="ascending"><button type="button" class="sort" data-sort="id">Label</button></th>
+          <th scope="col" class="num"><button type="button" class="sort" data-sort="mL">Volume (mL)</button></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-about">
+    <h2 id="h-about">About</h2>
+    <ul class="about">
+      <li><strong>Private by design.</strong> Files are opened with the browser's file API and processed by code running in this page. The page's security policy forbids it from contacting any other server, and it works with the network disconnected once loaded (one exception: the decoders for JPEG-LS, JPEG&nbsp;2000 and HTJ2K compressed DICOM are fetched from this site the first time such a file is opened).</li>
+      <li><strong>Research use only.</strong> This software is not a medical device and has not been validated for clinical use. Segmentations and volumes can be wrong, including in ways that look plausible.</li>
+      <li><strong>Model.</strong> A compact dilated-convolution network (about 4 million parameters) that labels the 50 structures of TotalSegmentator's <code>total_mr</code> task at 3&nbsp;mm in one pass. Label numbers match TotalSegmentator.</li>
+      <li><strong>Input.</strong> MR, any sequence; intensities are scaled between each scan's own 0.5th and 99.5th percentiles. NIfTI-1/2 (optionally gzipped), or a DICOM MR series: classic one-file-per-slice or enhanced multi-frame, uncompressed or compressed with RLE, JPEG, JPEG Lossless, JPEG-LS, JPEG&nbsp;2000 or HTJ2K. Gantry-tilted series and series with missing or unevenly spaced slices are refused with a message.</li>
+      <li><strong>Output.</strong> A label map (NIfTI) and a table (CSV) for any input. For DICOM input also a DICOM Segmentation object and an RT Structure Set that reference the source images. Two structures without a standard code in TotalSegmentator's table (vertebrae, intervertebral discs) are written to the DICOM Segmentation with a private code. The table gives volumes only, with no intensity statistics. Those two files contain the patient and study identifiers of the source series, copied unchanged, so that viewers, PACS and planning systems can match them to it; like everything else they are written on this computer only.</li>
+    </ul>
+  </section>
+</main>
+<footer class="muted">
+  <img class="foot-mark" src="img/mark.webp" width="256" height="214" alt="" loading="lazy">
+  Built on ONNX Runtime Web (MIT); compressed DICOM is decoded with CharLS, OpenJPEG and OpenJPH via the Cornerstone codecs (MIT/BSD). Label definitions from TotalSegmentator (Apache-2.0; MRI dataset CC BY 4.0). Independent project, not affiliated with TotalSegmentator. For CT scans: <a href="https://uw-rad-mitrp.github.io/seglite-ct/">SegLite-CT</a>.
+</footer>
+</body>
+</html>
