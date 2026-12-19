@@ -162,3 +162,4 @@ details.card[open] > summary { margin-bottom: .75rem; }
 }
 @media (max-width: 520px) { .brand { flex-direction: column; align-items: flex-start; } }
 @media print { .brand nav, .drop, button, footer { display: none; } body { background: none; } .card { box-shadow: none; break-inside: avoid; } }
+@media (max-width: 26rem) { .brand nav a { padding: .35rem .6rem; font-size: .9rem; } }
