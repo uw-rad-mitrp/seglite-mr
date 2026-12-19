@@ -19,6 +19,23 @@ alone. Each links to the other in the navigation at the top.
 - The wordmark is the SegLite-CT artwork with "CT" replaced by "MR" set in Montserrat ExtraBold
   (SIL Open Font License); it is a stand-in until there is artwork drawn for this name.
 
+## Python package, weights and results (2026-12-18)
+
+`seglite_mr/`, `scripts/`, `weights/seglite_mr_3mm.pt` and `results/public_test/` were added, laid out
+as in the SegLite-CT repository.
+
+- The package as developed imported the network, the feature pass, the resampling, the loss and the
+  metrics from `seglite_ct`. Here it stands alone: those parts were copied in as `model.py`,
+  `features.py` (from `seglite_ct/infer.py`), `resample.py` (from `seglite_ct/preprocess.py`),
+  `loss.py` and `metrics.py`, with the CT intensity scale, body crop and island clean-up left out.
+  Nothing else was changed.
+- Checked: installed from this repository, with `seglite_ct` not imported, `seglite-mr -d cpu` gives
+  byte-identical label maps to the original package on s0015 (refined and `--nearest`) and s0027
+  (refined). `scripts/stats.py` runs on the result files and gives the README's Dice and surface Dice.
+- Not checked here: training (`seglite_mr.train`), `prepare_data_mr.py` and `evaluate_mr.py` were not
+  run again after the move, only imported or asked for their help text; the GPU path of the installed
+  package was not run.
+
 ## How MR differs from CT
 
 Mirrors `seglite_mr/preprocess.py` and `seglite_mr/infer.py` of the Python implementation.

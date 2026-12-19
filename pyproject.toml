@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seglite-mr"
+version = "0.1.0"
+description = "SegLite-MR: resource-efficient whole-body MR segmentation (50 structures, one compact network, one pass)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["torch>=2.1", "numpy", "nibabel"]
+
+[project.optional-dependencies]
+train = ["scipy", "tqdm"]
+
+[project.scripts]
+seglite-mr = "seglite_mr.infer:main"
+
+[tool.setuptools]
+packages = ["seglite_mr"]
